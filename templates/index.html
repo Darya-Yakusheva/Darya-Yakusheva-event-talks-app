@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Explorer</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- CSS Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="bq-logo-container">
+                    <!-- BigQuery Grid Logo SVG -->
+                    <svg viewBox="0 0 24 24" class="bq-logo-icon">
+                        <path d="M19,3H5C3.9,3,3,3.9,3,5v14c0,1.1,0.9,2,2,2h14c1.1,0,2-0.9,2-2V5C21,3.9,20.1,3,19,3z M9,17H7v-7h2V17z M13,17h-2V7h2V17z M17,17h-2v-4h2V17z" fill="currentColor"/>
+                    </svg>
+                    <div class="logo-glow"></div>
+                </div>
+                <div class="title-details">
+                    <h1>BigQuery</h1>
+                    <span class="sub-title">Release Notes Explorer</span>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <div class="cache-status" id="cache-status">
+                    <span class="pulse-indicator"></span>
+                    <span class="status-text" id="status-text">Loading feed...</span>
+                </div>
+                <button class="btn btn-primary btn-refresh" id="btn-refresh" title="Force Refresh Feed">
+                    <svg viewBox="0 0 24 24" class="icon-refresh" id="refresh-icon">
+                        <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" fill="currentColor"/>
+                    </svg>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Stats Bar -->
+        <section class="stats-container" id="stats-container">
+            <div class="stat-card">
+                <span class="stat-value" id="stat-total">-</span>
+                <span class="stat-label">Total Notes</span>
+            </div>
+            <div class="stat-card feature">
+                <span class="stat-value" id="stat-features">-</span>
+                <span class="stat-label">Features</span>
+            </div>
+            <div class="stat-card change">
+                <span class="stat-value" id="stat-changes">-</span>
+                <span class="stat-label">Changes & General</span>
+            </div>
+            <div class="stat-card deprecation">
+                <span class="stat-value" id="stat-deprecations">-</span>
+                <span class="stat-label">Deprecations</span>
+            </div>
+            <div class="stat-card issue">
+                <span class="stat-value" id="stat-issues">-</span>
+                <span class="stat-label">Issues</span>
+            </div>
+        </section>
+
+        <!-- Main Workspace -->
+        <main class="main-content">
+            <!-- Sidebar with filters -->
+            <aside class="sidebar">
+                <div class="sticky-sidebar-content">
+                    <div class="search-box">
+                        <svg viewBox="0 0 24 24" class="icon-search">
+                            <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" fill="currentColor"/>
+                        </svg>
+                        <input type="text" id="search-input" placeholder="Search updates...">
+                        <button class="btn-clear-search" id="btn-clear-search" aria-label="Clear Search">&times;</button>
+                    </div>
+
+                    <div class="filter-section">
+                        <h2>Filter by Type</h2>
+                        <div class="filter-pills" id="filter-pills">
+                            <button class="pill active" data-type="all">All <span class="badge" id="badge-all">0</span></button>
+                            <button class="pill" data-type="feature">Features <span class="badge badge-feature" id="badge-feature">0</span></button>
+                            <button class="pill" data-type="announcement">Announcements <span class="badge badge-announcement" id="badge-announcement">0</span></button>
+                            <button class="pill" data-type="changed">Changes <span class="badge badge-changed" id="badge-changed">0</span></button>
+                            <button class="pill" data-type="deprecation">Deprecations <span class="badge badge-deprecation" id="badge-deprecation">0</span></button>
+                            <button class="pill" data-type="issue">Issues <span class="badge badge-issue" id="badge-issue">0</span></button>
+                            <button class="pill" data-type="general">General <span class="badge badge-general" id="badge-general">0</span></button>
+                        </div>
+                    </div>
+
+                    <div class="sorting-section">
+                        <h2>Sort Order</h2>
+                        <div class="sort-toggle">
+                            <button class="btn-sort active" id="sort-desc" title="Newest first">Newest First</button>
+                            <button class="btn-sort" id="sort-asc" title="Oldest first">Oldest First</button>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Release Notes Feed -->
+            <section class="feed-container">
+                <!-- Timeline container -->
+                <div class="timeline" id="timeline">
+                    <!-- Skeletons shown during load -->
+                    <div class="skeleton-timeline" id="skeleton-loader">
+                        <div class="skeleton-date-group">
+                            <div class="skeleton-date-header"></div>
+                            <div class="skeleton-card">
+                                <div class="skeleton-card-header"></div>
+                                <div class="skeleton-card-body"></div>
+                                <div class="skeleton-card-footer"></div>
+                            </div>
+                            <div class="skeleton-card">
+                                <div class="skeleton-card-header"></div>
+                                <div class="skeleton-card-body"></div>
+                                <div class="skeleton-card-footer"></div>
+                            </div>
+                        </div>
+                        <div class="skeleton-date-group">
+                            <div class="skeleton-date-header"></div>
+                            <div class="skeleton-card">
+                                <div class="skeleton-card-header"></div>
+                                <div class="skeleton-card-body"></div>
+                                <div class="skeleton-card-footer"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Content will be rendered dynamically here -->
+                    <div id="notes-content"></div>
+                    
+                    <!-- Empty State -->
+                    <div class="empty-state hidden" id="empty-state">
+                        <svg viewBox="0 0 24 24" class="empty-icon">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z" fill="currentColor"/>
+                        </svg>
+                        <h3>No release notes found</h3>
+                        <p>Try adjusting your search query or filters to find what you are looking for.</p>
+                        <button class="btn btn-secondary" id="btn-reset-filters">Reset Filters</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Tweet Composer Modal -->
+    <div class="modal-backdrop hidden" id="tweet-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title-area">
+                    <svg viewBox="0 0 24 24" class="x-logo-icon">
+                        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" fill="currentColor"/>
+                    </svg>
+                    <h3>Draft Tweet</h3>
+                </div>
+                <button class="btn-close-modal" id="btn-close-modal" aria-label="Close modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <!-- Preview original note -->
+                <div class="update-preview-box">
+                    <span class="preview-type-badge" id="modal-type-badge">Feature</span>
+                    <span class="preview-date" id="modal-date-text">June 17, 2026</span>
+                    <div class="preview-snippet" id="modal-update-snippet">Fetching preview snippet...</div>
+                </div>
+
+                <!-- Tweet Editing Area -->
+                <div class="tweet-composer-area">
+                    <div class="composer-header">
+                        <div class="mock-avatar">BQ</div>
+                        <div class="mock-user-info">
+                            <span class="display-name">BigQuery Updates</span>
+                            <span class="username">@BigQueryRelease</span>
+                        </div>
+                    </div>
+                    
+                    <textarea id="tweet-textarea" placeholder="What's happening?" maxlength="1000"></textarea>
+                    
+                    <div class="composer-options">
+                        <label class="custom-checkbox">
+                            <input type="checkbox" id="opt-include-date" checked>
+                            <span class="checkmark"></span>
+                            Include Date
+                        </label>
+                        <label class="custom-checkbox">
+                            <input type="checkbox" id="opt-include-type" checked>
+                            <span class="checkmark"></span>
+                            Include Category
+                        </label>
+                        <label class="custom-checkbox">
+                            <input type="checkbox" id="opt-include-link" checked>
+                            <span class="checkmark"></span>
+                            Include Link
+                        </label>
+                        <label class="custom-checkbox">
+                            <input type="checkbox" id="opt-include-hashtag" checked>
+                            <span class="checkmark"></span>
+                            Hashtags
+                        </label>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <div class="char-counter-container">
+                    <svg class="progress-ring" width="36" height="36">
+                        <circle class="progress-ring__circle-bg" stroke="#1f2937" stroke-width="3" fill="transparent" r="14" cx="18" cy="18"/>
+                        <circle class="progress-ring__circle" id="char-progress-circle" stroke="#10b981" stroke-width="3" fill="transparent" r="14" cx="18" cy="18"/>
+                    </svg>
+                    <span class="char-count" id="char-count-text">280</span>
+                </div>
+                
+                <div class="modal-actions">
+                    <button class="btn btn-secondary" id="btn-copy-tweet">Copy Text</button>
+                    <button class="btn btn-tweet" id="btn-share-tweet">
+                        <svg viewBox="0 0 24 24" class="x-logo-btn">
+                            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" fill="currentColor"/>
+                        </svg>
+                        <span>Tweet</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- JS Application Logic -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
